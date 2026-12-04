@@ -9,6 +9,7 @@ One model, **Gemma 4 26B-A4B**, and two submissions:
 
 ## Contents
 
+- [`docs/PLAN-2P.md`](docs/PLAN-2P.md): **the execution plan for 2 people**: scope, track coverage, shifts, hour-by-hour schedule, gates, budget and the submission checklist.
 - [`docs/superpowers/specs/2026-12-05-gemma4-combined-design.md`](docs/superpowers/specs/2026-12-05-gemma4-combined-design.md): the current design.
 - [`ideation/SYNTHESIS.md`](ideation/SYNTHESIS.md): the red-team synthesis behind it. The individual reviews are in [`ideation/redteam/`](ideation/redteam/), and the research on past winners is in [`ideation/research/`](ideation/research/).
 - [`ideation/TRACKS.md`](ideation/TRACKS.md): which tracks we enter and why.
