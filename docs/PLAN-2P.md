@@ -1,6 +1,6 @@
 # Execution plan: 2 people, Dec 5 → Dec 11 04:29 IST
 
-The team is now **2 people**. This plan replaces the 3-role split in the [design doc](superpowers/specs/2026-12-05-gemma4-combined-design.md); the *what* stays there, this is the *who, when and in what order*.
+**2 people do the work; the credits come from all 3 accepted members.** This plan replaces the 3-role split in the [design doc](superpowers/specs/2026-12-05-gemma4-combined-design.md); the *what* stays there, this is the *who, when and in what order*.
 All times are **IST**.
 
 | | |
@@ -99,7 +99,8 @@ Each block ends with a **definition of done (DoD)**. A block that misses its DoD
 | Who | Task | DoD |
 |---|---|---|
 | B | Run `setup.sh` (team lead), add A, set `base_commit` | Private repo and public fork exist; A can push |
-| A | Claim Nebius, Baseten, OpenRouter, Lovable and Brev credits. Set spend limits on Modal and Brev. | Every credit in `LOG.md` with its balance |
+| A | Claim Nebius, Baseten, OpenRouter, Lovable and Brev credits for **both of us**. Set spend limits on Modal and Brev. | Every credit in `LOG.md` with its balance |
+| Both | Message **C (the third member)**: claim all of C's credits and move them into our shared Modal workspace, HF org and Brev team (or share the keys). B adds C as a collaborator on the private repo, since the team is defined by its collaborators. C fills in their own line of the `SUBMISSION.md` acknowledgment before Dec 10. | C's credits show in `LOG.md` |
 | Both | Merge PRs #2 and #3. Agree the roles above. | — |
 
 ### Day 1: Dec 5 (Sat). Foundations
@@ -134,7 +135,7 @@ Each block ends with a **definition of done (DoD)**. A block that misses its DoD
 |---|---|---|
 | 09:00–12:00 | Read arm 2's top-reward trajectories: are hacks or safety failures rising? Pick the "hack and catch" trajectory for the writeup. | *(asleep)* |
 | **12:00 decision** | If arm 2's failure rate hasn't risen → ship "White Circle-regularized agent vs base" and start **ft-gpt-oss** as the backup headline. Otherwise, continue. | |
-| 12:00–20:00 | Deterministic fresh-item generator (the judges' path), offline, ≤ a few minutes. Lovable site skeleton + trajectory viewer. | **Launch arm 4** (White Circle). Arm 3 in parallel if GPUs and budget allow, else after arm 4. LM head correct, integrated, loss check. |
+| 12:00–20:00 | Deterministic fresh-item generator (the judges' path), offline, ≤ a few minutes. Lovable site skeleton + trajectory viewer. | **Launch arm 4** (White Circle) and **arm 3** on separate hosts, in parallel (the 3-person credit pool covers it). LM head correct, integrated, loss check. |
 | 20:00–03:00 | Eval arm 2 (3 seeds). Results-table generator and charts (reward + failure-rate curves). | Sweep with chunked attention + LM head. Watch arm 4's WC event rate and cost. |
 | DoD | Arm 2 evaluated. Writeup skeleton has real numbers. | Arm 4 running. `opt-gemma` code complete. |
 
@@ -177,28 +178,41 @@ Each block ends with a **definition of done (DoD)**. A block that misses its DoD
 
 ---
 
-## 7. Budget (2-person credit pool)
-Credits per person × 2: **Modal $400, Brev $200, HF 300**, so **~$900 of GPU**. White Circle $1,000, Nebius $300, Baseten $400, OpenAI $200, Mistral $200, OpenRouter **$30**, Lovable 200, Firecrawl 20k.
+## 7. Budget (3-person credit pool, 2 people working)
+Credits per person × 3:
+- **GPU:** Modal $600, Brev $300, HF 450, so **~$1,350**.
+- **White Circle:** $1,500.
+- **Other APIs:** Nebius $450, Baseten $600, OpenAI $300, Mistral $300, OpenRouter **$45**, Lovable 300, Firecrawl 30k.
+
+The bottleneck is **people-hours, not credits**. Spend money to save hours: run things in parallel, rent bigger GPUs, never wait in a queue.
 
 | Item | GPU-h (est.) | $ (est.) | Host |
 |---|---|---|---|
-| Kernel dev, 1×H100 | ~20 | ~$80 | Modal |
-| Profiling + 3 sweeps, 2×B300 | ~20 | ~$150 | Modal |
+| Kernel dev, 1×H100 (2 boxes in parallel when tuning) | ~30 | ~$120 | Modal |
+| Profiling + 4 sweeps, 2×B300 | ~28 | ~$200 | Modal |
 | Smoke + gate runs | ~12 | ~$50 | Brev |
-| Arms 2 and 4, 2 GPUs × ~5 h | ~20 | ~$120 | Brev / HF Jobs |
-| Arm 3 (optional) | ~10 | ~$60 | Brev / HF Jobs |
-| Evals, 4 arms × 3 seeds | ~16 | ~$80 | Brev |
-| Sandbox CPU | — | ~$60 | Modal |
-| **Total** | | **~$600** | reserve ~$300 |
-| White Circle | measure $/event on Dec 5 | cap arm 4 at ~60% of $1,000 | |
+| Arms 2, 3 and 4 **in parallel**, 2 GPUs × ~6 h each | ~36 | ~$220 | Brev + HF Jobs |
+| ft-gpt-oss arm (stretch, now affordable) | ~12 | ~$70 | Brev / HF Jobs |
+| Evals, 4–5 arms × 3 seeds | ~24 | ~$120 | Brev |
+| Sandbox CPU | — | ~$80 | Modal |
+| **Total** | | **~$860** | reserve ~$490 |
+| White Circle | measure $/event on Dec 5 | arm 4 can use up to ~$1,000; keep ~$500 for eval scoring and the OpenRouter comparison | |
 
-**Triggers:** if spending passes 50% before Dec 8 12:00, cut arm 3. If it passes 80%, stop all stretch work.
+**What the 3rd pool changes:**
+- **Arm 3 moves from optional to planned.** Arms 2, 3 and 4 launch together on Dec 7–8 on separate hosts instead of one after another. That saves ~10 wall-clock hours.
+- **ft-gpt-oss becomes affordable.** It's still gated by people-hours at the Dec 8 12:00 decision.
+- **More steps per arm:** up to ~80–100 if the White Circle limit allows, which makes a visible hack trend more likely.
+- **Nebius and Baseten have room** for larger training-set variants and a Baseten-sandbox arm.
+- An extra B300 sweep gives margin for noisy points.
+
+**Triggers:** if spending passes 50% before Dec 8 12:00, pause the stretch work. If it passes 75%, cut ft-gpt-oss and ft-hf. Arm 3 survives until 85%.
 
 ---
 
 ## 8. Submission checklist (per branch, Dec 10)
 - [ ] `submission.yaml`: track, partner_tracks, `base_commit`, a run command that works on the public image with no tokens, hardware, every measured point, `extra.model` (+ `reference_row`), `final_review: true`
-- [ ] `SUBMISSION.md` matches the manifest, with the acknowledgment filled by **both** of us
+- [ ] `SUBMISSION.md` matches the manifest, with the acknowledgment filled by **all three** members (C included)
+- [ ] C is a collaborator on both the private repo and the public fork
 - [ ] Public fork == private repo; no file > 10 MB; changed files < 100 MB; no symlinks or submodules
 - [ ] Writeup is public without sign-in, with "Team lead: @…" and "Platforms used" (what, where, how much, why) for each partner
 - [ ] ft: checkpoint or adapter public, dataset + generator code public, eval command + data, 3-seed base vs ours, **X post URL**
