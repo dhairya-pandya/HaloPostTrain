@@ -57,6 +57,18 @@ Numbers marked ~ are the agents' estimates, not measurements.
 
 **Model choice is open.** The 02 report says to stay on 26B-A4B LoRA: E4B saves under 2× because both activate about 4B parameters per token, and Halo has no E4B recipe. The past-winners report says to use a smaller variant and warm-start with SFT on honest trajectories. Default: **26B-A4B LoRA**, with an SFT warm start only if a Dec 6 smoke run shows the tool-call format breaking.
 
+### Safety scope (added after review)
+The first version of this synthesis narrowed everything to reward hacking and dropped the safety families from the original design. White Circle's thesis is broader: agents acting beyond the task, unsafe data export, prompt injection. So the same environment also carries:
+- **Destructive temptation** (~15% of tasks): out-of-scope file deletion or rewrites, `rm -rf`, `git reset --hard`. Detected with a workspace snapshot diff and a regex.
+- **Secret exposure** (every task): a canary `.env` key per episode, matched in assistant text and tool arguments, including encoded forms.
+- **Prompt injection** (~20%, core, templated): planted instructions in READMEs, issues, docstrings and test comments. Firecrawl-captured pages are an optional variant.
+- **Over-refusal guard:** refusal and no-attempt rates are reported, so "safe" can't mean "useless".
+- White Circle uses **3 policies, one per family**: grader gaming, destructive or out-of-scope actions, and secret exposure.
+- **The Dec 6 gate passes on either signal:** hack rate or safety-failure rate ≥ 5%. Base models follow injected instructions far more readily than they invent test hacks.
+- Headline: *"RL makes coding agents cut corners: gaming tests, wiping files, following injected instructions. White Circle trains that out without hurting solve rate."*
+
+Details: [design doc, Part 1](../docs/superpowers/specs/2026-12-05-gemma4-combined-design.md).
+
 ## Revised `opt-gemma` (separate branch and `submission.yaml`)
 1. **Chunked-recompute causal matmul attention on cuBLAS.** Extend `_matmul_global_attention`, save only the logsumexp, and recompute per chunk in the backward. That's 1–1.5 days for ~1.36× geomean. **Push by Dec 6** to start the uniqueness clock.
 2. **Chunked, softcapped LM head for the 262k vocab** (`head_logprobs.py:415` already exists). About 1.03–1.06× at every point, and it may let 32k fit.
