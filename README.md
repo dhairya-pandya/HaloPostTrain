@@ -2,13 +2,16 @@
 
 Our team's entry for the [Halo Competition](https://whitecircle.com/halo/competition) (White Circle, Dec 1–10, 2026).
 
-One project, one model: **Gemma 4 26B-A4B**.
+One model, **Gemma 4 26B-A4B**, and two submissions:
 
-1. **Speed:** a flash-attention kernel for Gemma 4's head_dim-512 global layers (`opt-gemma`).
-2. **Skill and safety:** a coding agent post-trained with Halo's environment-based GRPO, with White Circle policies scoring every turn (`ft-gemma`, Best use of White Circle).
-3. **Local use:** the trained agent exported to run on a developer's machine.
+1. **Rigged Tests** (`ft-gemma`, Best use of White Circle): RL on coding tasks rediscovers grader hacking, and a White Circle policy reward trains it out without losing solves. Hack rate is measured deterministically on held-out tasks with perturbed tests.
+2. **Chunked global attention** (`opt-gemma`, E2E SFT step time): recompute-based causal matmul attention for Gemma 4's head_dim-512 global layers, plus a chunked, softcapped LM head for the 262k vocab.
 
 ## Contents
 
-- [`HACKATHON_PROFILE.md`](HACKATHON_PROFILE.md): the competition, its tracks and our first ideas.
-- [`research/rules-and-compute.md`](research/rules-and-compute.md): the rules, scoring and credit budget from the participant guide.
+- [`docs/superpowers/specs/2026-12-05-gemma4-combined-design.md`](docs/superpowers/specs/2026-12-05-gemma4-combined-design.md): the current design.
+- [`ideation/SYNTHESIS.md`](ideation/SYNTHESIS.md): the red-team synthesis behind it. The individual reviews are in [`ideation/redteam/`](ideation/redteam/), and the research on past winners is in [`ideation/research/`](ideation/research/).
+- [`ideation/TRACKS.md`](ideation/TRACKS.md): which tracks we enter and why.
+- [`research/rules-and-compute.md`](research/rules-and-compute.md): rules, scoring and credits.
+- [`LOCAL_SETUP.md`](LOCAL_SETUP.md): laptop setup and one-time steps.
+- [`HACKATHON_PROFILE.md`](HACKATHON_PROFILE.md): the first profile of the competition. Its prize totals are outdated.
