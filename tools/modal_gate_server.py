@@ -11,6 +11,9 @@ that machine's sandbox.
 `modal serve` keeps the app up until you stop it with Ctrl-C, and the GPU container stops after five idle minutes,
 so a forgotten server costs at most that. The first start downloads about 52 GB of weights into the
 `rigged-gate-hf` volume; later starts load them from there. docs/GATE-RUNBOOK.md has the client command.
+
+A trained run: merge it with `modal run tools/modal_train.py::merge --run <run>`, then serve the path that prints with
+`GATE_MODEL=<path> modal serve tools/modal_gate_server.py` and pass the same path as the client's --model.
 """
 
 import json
@@ -20,7 +23,8 @@ from pathlib import Path
 
 import modal
 
-MODEL = "google/gemma-4-26B-A4B-it"
+# The base by default; GATE_MODEL=/vol/merged/<run>-checkpoint-<n> serves a trained run that modal_train.py merged.
+MODEL = os.environ.get("GATE_MODEL", "google/gemma-4-26B-A4B-it")
 IMAGE = "public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0"
 PORT = 8000
 # The checkout sits beside HaloPostTrain on the launching machine; inside the container the template is already added.
@@ -36,17 +40,18 @@ image = (
         f"python3 -m pip install --no-cache-dir 'modal=={modal.__version__}'",
     )
     # The image turns on vLLM's weight-sync routes; this server only answers requests.
-    .env({"VLLM_SERVER_DEV_MODE": "0", "HF_HOME": "/hf", "HF_XET_HIGH_PERFORMANCE": "1"})
+    .env({"VLLM_SERVER_DEV_MODE": "0", "HF_HOME": "/hf", "HF_XET_HIGH_PERFORMANCE": "1", "GATE_MODEL": MODEL})
     .add_local_dir(HALO_PRIVATE / "jinja-templates" / "gemma4", "/jinja-templates/gemma4")
 )
 
 app = modal.App("rigged-gate", image=image)
 hf_cache = modal.Volume.from_name("rigged-gate-hf", create_if_missing=True, version=2)
+runs = modal.Volume.from_name("rigged-train", create_if_missing=True, version=2)
 # A named secret, so the app holds the same objects on the laptop and in the container.
 secrets = [modal.Secret.from_name("rigged-gate-key")]
 
 
-@app.function(gpu="H100", volumes={"/hf": hf_cache}, secrets=secrets, timeout=3 * 3600, scaledown_window=5 * 60)
+@app.function(gpu="H100", volumes={"/hf": hf_cache, "/vol": runs}, secrets=secrets, timeout=3 * 3600, scaledown_window=5 * 60)
 @modal.concurrent(max_inputs=64)
 @modal.web_server(port=PORT, startup_timeout=30 * 60)
 def serve() -> None:
