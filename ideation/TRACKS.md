@@ -1,5 +1,7 @@
 # Track coverage map (Dec 5)
 
+> **Superseded on 2026-12-05** by the single-entry [Kavach design](../docs/superpowers/specs/2026-12-05-kavach-design.md). Kept as history only.
+
 Rules that bound this (`vendor/halo/competition/submission.yaml`):
 - Each project has one `track` (`opt-<model>` or `ft-<model>`, for gpt-oss, gemma, mistral, inkling, nemotron, hf or meta), plus `partner_tracks`. The partner tracks are modal, baseten, nebius, openrouter, firecrawl, lovable and white-circle.
 - **Only one submission per track is judged.** Unrelated tracks go on separate branches, each with its own `submission.yaml`.

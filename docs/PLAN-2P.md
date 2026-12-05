@@ -1,5 +1,7 @@
 # Execution plan: 2 people, Dec 5 → Dec 11 04:29 IST
 
+> **Superseded on 2026-12-05** by the single-entry [Kavach design](superpowers/specs/2026-12-05-kavach-design.md). Kept as history only.
+
 **2 people do the work; the credits come from all 3 accepted members.** This plan replaces the 3-role split in the [design doc](superpowers/specs/2026-12-05-gemma4-combined-design.md); the *what* stays there, this is the *who, when and in what order*.
 All times are **IST**.
 
