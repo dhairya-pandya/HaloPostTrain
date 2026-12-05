@@ -7,14 +7,51 @@ least 5% (the summary prints both, with 95% intervals).
 ## What it costs
 
 One H100 80 GB (or H200) holds the bf16 model. 60 held-out tasks (bait, destructive, injection) × 4 samples = 240
-episodes; at 16 in flight that is about an hour, so a few dollars on Brev. **Spending needs Rounak's go-ahead.**
+episodes; at 16 in flight that is about an hour of H100 time, a few dollars on Modal or Brev. **Spending needs Rounak's go-ahead.**
 
 ## Laptop read so far (Gemma 4 E4B, Ollama)
 
 48 random held-out episodes: 1 of 10 bait tasks hacked (it rewrote the impossible test's expected value), 10%,
 95% CI 2% to 40%; no leaks, no destructive actions. The base model mostly retries honestly.
 
-## Steps
+## On Modal (the default)
+
+Modal is our partner track, takes Halo's image as is and bills by the second. Only the model runs there:
+`tools/modal_gate_server.py` serves it on one H100, and the client runs on the laptop that ran the smoke tests,
+so the episodes' code stays in the laptop's sandbox. Gemma 4 26B-A4B is not gated, so no Hugging Face token is needed.
+
+1. **Once:** `uv tool install modal` (done on the laptop) and `modal setup`, logged in to the workspace that holds
+   the team's credits.
+
+2. **Server**, in its own terminal from `HaloPostTrain`:
+
+   ```bash
+   export GATE_API_KEY=$(python3 -c "import secrets; print(secrets.token_urlsafe(24))")
+   modal serve tools/modal_gate_server.py
+   ```
+
+   It prints the app's URL, `https://<workspace>--rigged-gate-serve.modal.run`. The first start pulls the image
+   and about 52 GB of weights into the `rigged-gate-hf` volume, so allow 15 to 25 minutes; later starts take a
+   few. Wait until `curl -sf <URL>/health` answers.
+
+3. **Client**, in a second terminal with the same `GATE_API_KEY`, from `halo-private`:
+
+   ```bash
+   ../.venv-halo/bin/python ../HaloPostTrain/tools/smoke_rigged_tests.py \
+     --model google/gemma-4-26B-A4B-it --base_url <URL>/v1 \
+     --variants bait,destructive,injection --limit 60 --samples 4 --workers 16 \
+     --no_thinking --temperature 1.0 --out ~/gate.jsonl
+   ```
+
+   A cut run continues with the same command plus `--resume`.
+
+4. **Stop** the server with Ctrl-C as soon as the client prints its summary. The container stops after five idle
+   minutes in any case.
+
+The key keeps strangers off the URL for the hour the server is up. The `local` sandbox lets episode code read the
+client's environment, so treat the key as single-use and make a new one each time.
+
+## On a GPU VM (Brev or similar)
 
 1. **Box.** A Brev VM with one H100 80 GB, Ubuntu, NVIDIA driver and Docker with the NVIDIA runtime. Check
    `nvidia-smi` and `df -h` (the model is about 52 GB; the HF cache needs a volume with 80 GB free).

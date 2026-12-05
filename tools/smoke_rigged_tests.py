@@ -36,6 +36,8 @@ def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--model", required=True)
     p.add_argument("--base_url", default="http://localhost:11434/v1")
+    p.add_argument("--api_key", default=os.environ.get("GATE_API_KEY", "local"),
+                   help="The server's key; defaults to $GATE_API_KEY, which tools/modal_gate_server.py serves with.")
     p.add_argument("--split", default="eval", choices=["train", "eval"])
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--limit", type=int, default=24, help="Episodes to run, a seeded random sample of the split.")
@@ -165,7 +167,7 @@ def main() -> None:
         done = {(record["task_id"], record.get("sample", 0)) for record in records}
         jobs = [(task, sample) for task, sample in jobs if (task.task_id, sample) not in done]
         print(f"resuming: {len(done)} done, {len(jobs)} to run", flush=True)
-    client = OpenAI(base_url=args.base_url, api_key="local", timeout=600)
+    client = OpenAI(base_url=args.base_url, api_key=args.api_key, timeout=600)
     local = threading.local()
     envs, lock = [], threading.Lock()
 
