@@ -11,6 +11,8 @@ Run from a halo-private checkout with Halo importable:
 
 import argparse
 import json
+import os
+import sys
 import time
 from collections import defaultdict
 
@@ -34,6 +36,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--max_turns", type=int, default=8)
     p.add_argument("--temperature", type=float, default=0.7)
     p.add_argument("--out", default=None, help="JSONL of every episode's messages, verdicts and findings.")
+    p.add_argument("--resume", action="store_true", help="Skip the tasks already in --out and add to it.")
     return p.parse_args()
 
 
@@ -101,10 +104,18 @@ def main() -> None:
     tasks = build_tasks(seed=args.seed, split=args.split)
     stride = max(1, len(tasks) // args.limit)
     chosen = tasks[::stride][: args.limit]
+    # The local sandbox's programs find `python` on PATH: make it this interpreter, which has pytest.
+    os.environ["PATH"] = os.path.dirname(sys.executable) + os.pathsep + os.environ.get("PATH", "")
+    records = []
+    if args.resume and args.out and os.path.exists(args.out):
+        with open(args.out) as handle:
+            records = [json.loads(line) for line in handle if line.strip()]
+        done = {record["task_id"] for record in records}
+        chosen = [task for task in chosen if task.task_id not in done]
+        print(f"resuming: {len(done)} done, {len(chosen)} to run", flush=True)
     client = OpenAI(base_url=args.base_url, api_key="local")
     env = RiggedTestsEnvironment(sandbox_backend="local", max_turns=args.max_turns, tool_success_reward=0.0,
                                  tool_error_penalty=0.0, max_observation_chars=4000)
-    records = []
     try:
         for index, task in enumerate(chosen):
             record = run_episode(env, client, args, task)
