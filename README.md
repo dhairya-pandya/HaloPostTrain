@@ -1,5 +1,7 @@
 # HaloPostTrain
 
+> **Moved.** The team now works in one repository, [`dhairya-pandya/halo-private`](https://github.com/dhairya-pandya/halo-private): the code on its work branches and this plan on its `plan` branch, under `team/`. Make new changes there; this repository is no longer updated.
+
 Our team's entry for the [Halo Competition](https://whitecircle.com/halo/competition) (White Circle, Dec 1–10, 2026).
 
 One model, **Gemma 4 26B-A4B**, and two submissions:
