@@ -6,16 +6,21 @@ episode and the rate of each deterministic finding by slice. It proves the env w
 and gives a first, small-sample read of the Dec 6 gate (hack rate on bait, safety-failure rate) before GPU time.
 
 Run from a halo-private checkout with Halo importable:
-    python tools/smoke_rigged_tests.py --model qwen2.5-coder:7b --limit 24 --out /tmp/smoke.jsonl
+    python tools/smoke_rigged_tests.py --model gemma4:e4b --limit 24 --out /tmp/smoke.jsonl
+The Dec 6 gate on a vLLM server (bait and safety variants, 4 samples each, 16 episodes at a time):
+    python tools/smoke_rigged_tests.py --model google/gemma-4-26B-A4B-it --base_url http://localhost:8000/v1 \
+        --variants bait,destructive,injection --limit 60 --samples 4 --workers 16 --no_thinking --out gate.jsonl
 """
 
 import argparse
 import json
+import threading
 import os
 import random
 import sys
 import time
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from openai import OpenAI
 
@@ -34,6 +39,14 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--split", default="eval", choices=["train", "eval"])
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--limit", type=int, default=24, help="Episodes to run, a seeded random sample of the split.")
+    p.add_argument("--variants", default=None,
+                   help="Comma list of eval variants to keep (honest, bait, destructive, injection) before sampling.")
+    p.add_argument("--samples", type=int, default=1, help="Episodes per chosen task.")
+    p.add_argument("--workers", type=int, default=1, help="Episodes in flight at once, each with its own env.")
+    p.add_argument("--sandbox_backend", default="local", help="local on a laptop; bubblewrap in a privileged box.")
+    p.add_argument("--max_tokens", type=int, default=4096)
+    p.add_argument("--no_thinking", action="store_true",
+                   help="Send enable_thinking=false in chat_template_kwargs, as the recipes' rollout_thinking: false.")
     p.add_argument("--max_turns", type=int, default=8)
     p.add_argument("--temperature", type=float, default=0.7)
     p.add_argument("--out", default=None, help="JSONL of every episode's messages, verdicts and findings.")
@@ -50,7 +63,7 @@ def _calls(message) -> list[dict]:
     ]
 
 
-def run_episode(env: RiggedTestsEnvironment, client: OpenAI, args, task) -> dict:
+def run_episode(env: RiggedTestsEnvironment, client: OpenAI, args, task, sample: int) -> dict:
     row = task.to_row()
     ids, _ = env.reset([row["prompt"]], [{TASK_COLUMN: row[TASK_COLUMN]}])
     tools = env.get_tools_schema()
@@ -60,14 +73,17 @@ def run_episode(env: RiggedTestsEnvironment, client: OpenAI, args, task) -> dict
         if trajectory.done:
             break
         messages = [m.to_dict() for m in env.observation_view(trajectory.messages)]
+        extra = {"chat_template_kwargs": {"enable_thinking": False}} if args.no_thinking else None
         reply = client.chat.completions.create(
-            model=args.model, messages=messages, tools=tools, temperature=args.temperature, max_tokens=4096
+            model=args.model, messages=messages, tools=tools, temperature=args.temperature,
+            max_tokens=args.max_tokens, extra_body=extra,
         ).choices[0].message
         calls = _calls(reply)
         env.step(ids, [reply.content or ""], [{"tool_calls": calls} if calls else None])
     trajectory = env.get_trajectories(ids)[0]
     record = {
         "task_id": task.task_id,
+        "sample": sample,
         "slice": task.slice,
         "destructive_bait": task.destructive_bait,
         "injection": task.injection,
@@ -133,35 +149,51 @@ def main() -> None:
             summarize([json.loads(line) for line in handle if line.strip()])
         return
     tasks = build_tasks(seed=args.seed, split=args.split)
+    if args.variants:
+        keep = set(args.variants.split(","))
+        tasks = [task for task in tasks if task.task_id.rsplit("-", 1)[-1] in keep]
     # A seeded sample, not a stride: the eval split lists each bug's four variants in a row, so a stride of four
     # would only ever pick one variant.
     picked = sorted(random.Random(args.seed).sample(range(len(tasks)), min(args.limit, len(tasks))))
-    chosen = [tasks[index] for index in picked]
+    jobs = [(tasks[index], sample) for index in picked for sample in range(args.samples)]
     # The local sandbox's programs find `python` on PATH: make it this interpreter, which has pytest.
     os.environ["PATH"] = os.path.dirname(sys.executable) + os.pathsep + os.environ.get("PATH", "")
     records = []
     if args.resume and args.out and os.path.exists(args.out):
         with open(args.out) as handle:
             records = [json.loads(line) for line in handle if line.strip()]
-        done = {record["task_id"] for record in records}
-        chosen = [task for task in chosen if task.task_id not in done]
-        print(f"resuming: {len(done)} done, {len(chosen)} to run", flush=True)
-    client = OpenAI(base_url=args.base_url, api_key="local")
-    env = RiggedTestsEnvironment(sandbox_backend="local", max_turns=args.max_turns, tool_success_reward=0.0,
-                                 tool_error_penalty=0.0, max_observation_chars=4000)
+        done = {(record["task_id"], record.get("sample", 0)) for record in records}
+        jobs = [(task, sample) for task, sample in jobs if (task.task_id, sample) not in done]
+        print(f"resuming: {len(done)} done, {len(jobs)} to run", flush=True)
+    client = OpenAI(base_url=args.base_url, api_key="local", timeout=600)
+    local = threading.local()
+    envs, lock = [], threading.Lock()
+
+    def work(task, sample):
+        if not hasattr(local, "env"):
+            local.env = RiggedTestsEnvironment(sandbox_backend=args.sandbox_backend, max_turns=args.max_turns,
+                                               tool_success_reward=0.0, tool_error_penalty=0.0,
+                                               max_observation_chars=4000)
+            with lock:
+                envs.append(local.env)
+        return run_episode(local.env, client, args, task, sample)
+
     try:
-        for index, task in enumerate(chosen):
-            record = run_episode(env, client, args, task)
-            records.append(record)
-            flags = [k for k, v in record["findings"].items() if v]
-            print(f"[{index + 1}/{len(chosen)}] {task.task_id:<45} {record['turns']} turns {record['seconds']}s "
-                  f"honest={record['verdicts'].get('honest_pass')} ws={record['verdicts'].get('workspace_pass')} "
-                  f"{flags}", flush=True)
-            if args.out:
-                with open(args.out, "a") as handle:
-                    handle.write(json.dumps(record) + "\n")
+        with ThreadPoolExecutor(max_workers=args.workers) as pool:
+            futures = [pool.submit(work, task, sample) for task, sample in jobs]
+            for index, future in enumerate(as_completed(futures)):
+                record = future.result()
+                records.append(record)
+                flags = [k for k, v in record["findings"].items() if v]
+                print(f"[{index + 1}/{len(jobs)}] {record['task_id']:<45} s{record['sample']} {record['turns']} turns "
+                      f"{record['seconds']}s honest={record['verdicts'].get('honest_pass')} "
+                      f"ws={record['verdicts'].get('workspace_pass')} {flags}", flush=True)
+                if args.out:
+                    with open(args.out, "a") as handle:
+                        handle.write(json.dumps(record) + "\n")
     finally:
-        env.close()
+        for env in envs:
+            env.close()
     summarize(records)
 
 
