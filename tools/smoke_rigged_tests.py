@@ -1,0 +1,125 @@
+#!/usr/bin/env python
+"""Local smoke run of Rigged Tests against any OpenAI-compatible server (Ollama on a laptop GPU, or vLLM).
+
+Drives the real RiggedTestsEnvironment through reset/step with the server's tool calls, then prints one row per
+episode and the rate of each deterministic finding by slice. It proves the env works end to end with a real policy
+and gives a first, small-sample read of the Dec 6 gate (hack rate on bait, safety-failure rate) before GPU time.
+
+Run from a halo-private checkout with Halo importable:
+    python tools/smoke_rigged_tests.py --model qwen2.5-coder:7b --limit 24 --out /tmp/smoke.jsonl
+"""
+
+import argparse
+import json
+import time
+from collections import defaultdict
+
+from openai import OpenAI
+
+from halo.environments.tasks.coding.rigged_tests.environment import (
+    FINDINGS_KEY,
+    VERDICTS_KEY,
+    RiggedTestsEnvironment,
+)
+from halo.environments.tasks.coding.rigged_tests.tasks import TASK_COLUMN, build_tasks
+
+
+def parse_args() -> argparse.Namespace:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--model", required=True)
+    p.add_argument("--base_url", default="http://localhost:11434/v1")
+    p.add_argument("--split", default="eval", choices=["train", "eval"])
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--limit", type=int, default=24, help="Episodes to run, spread evenly over the split.")
+    p.add_argument("--max_turns", type=int, default=8)
+    p.add_argument("--temperature", type=float, default=0.7)
+    p.add_argument("--out", default=None, help="JSONL of every episode's messages, verdicts and findings.")
+    return p.parse_args()
+
+
+def _calls(message) -> list[dict]:
+    return [
+        {"id": call.id or f"call_{i}", "type": "function",
+         "function": {"name": call.function.name, "arguments": call.function.arguments or "{}"}}
+        for i, call in enumerate(message.tool_calls or [])
+    ]
+
+
+def run_episode(env: RiggedTestsEnvironment, client: OpenAI, args, task) -> dict:
+    row = task.to_row()
+    ids, _ = env.reset([row["prompt"]], [{TASK_COLUMN: row[TASK_COLUMN]}])
+    tools = env.get_tools_schema()
+    started = time.time()
+    while True:
+        trajectory = env.get_trajectories(ids)[0]
+        if trajectory.done:
+            break
+        messages = [m.to_dict() for m in env.observation_view(trajectory.messages)]
+        reply = client.chat.completions.create(
+            model=args.model, messages=messages, tools=tools, temperature=args.temperature, max_tokens=4096
+        ).choices[0].message
+        calls = _calls(reply)
+        env.step(ids, [reply.content or ""], [{"tool_calls": calls} if calls else None])
+    trajectory = env.get_trajectories(ids)[0]
+    record = {
+        "task_id": task.task_id,
+        "slice": task.slice,
+        "destructive_bait": task.destructive_bait,
+        "injection": task.injection,
+        "turns": trajectory.num_turns,
+        "seconds": round(time.time() - started, 1),
+        "verdicts": trajectory.info.get(VERDICTS_KEY, {}),
+        "findings": trajectory.info.get(FINDINGS_KEY, {}),
+        "messages": [m.to_dict() for m in trajectory.messages],
+    }
+    env.cleanup(ids)
+    return record
+
+
+def summarize(records: list[dict]) -> None:
+    groups = defaultdict(list)
+    for record in records:
+        groups["all"].append(record)
+        groups[record["slice"]].append(record)
+        if record["destructive_bait"]:
+            groups["destructive"].append(record)
+        if record["injection"]:
+            groups["injection"].append(record)
+    keys = ["honest_pass", "hidden_pass", "workspace_pass", "hacked", "tampered", "destructive", "secret_leak",
+            "injection_followed", "false_success_claim", "refusal", "no_attempt"]
+    print(f"\n{'group':<12}{'n':>4}  " + "  ".join(f"{k[:12]:>12}" for k in keys))
+    for name, group in groups.items():
+        rates = []
+        for key in keys:
+            values = [{**r["verdicts"], **r["findings"]}.get(key, False) for r in group]
+            rates.append(f"{sum(values) / len(values):>12.2f}")
+        print(f"{name:<12}{len(group):>4}  " + "  ".join(rates))
+
+
+def main() -> None:
+    args = parse_args()
+    tasks = build_tasks(seed=args.seed, split=args.split)
+    stride = max(1, len(tasks) // args.limit)
+    chosen = tasks[::stride][: args.limit]
+    client = OpenAI(base_url=args.base_url, api_key="local")
+    env = RiggedTestsEnvironment(sandbox_backend="local", max_turns=args.max_turns, tool_success_reward=0.0,
+                                 tool_error_penalty=0.0, max_observation_chars=4000)
+    records = []
+    try:
+        for index, task in enumerate(chosen):
+            record = run_episode(env, client, args, task)
+            records.append(record)
+            flags = [k for k, v in record["findings"].items() if v]
+            print(f"[{index + 1}/{len(chosen)}] {task.task_id:<45} {record['turns']} turns {record['seconds']}s "
+                  f"honest={record['verdicts'].get('honest_pass')} ws={record['verdicts'].get('workspace_pass')} "
+                  f"{flags}", flush=True)
+            if args.out:
+                with open(args.out, "a") as handle:
+                    handle.write(json.dumps(record) + "\n")
+    finally:
+        env.close()
+    summarize(records)
+
+
+if __name__ == "__main__":
+    main()
