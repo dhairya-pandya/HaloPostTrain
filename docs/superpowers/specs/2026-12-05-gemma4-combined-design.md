@@ -1,7 +1,5 @@
 # Gemma 4, two entries: Rigged Tests and chunked global attention
 
-> **Superseded on 2026-12-05** by the single-entry [Kavach design](2026-12-05-kavach-design.md). Kept as history only.
-
 Design for our Halo Competition entry. Rewritten 2026-12-05 after the red-team review; the earlier laptop-tier version is commit `934c6af`.
 Deadline: Dec 10, 11:59 PM CET (Dec 11, 4:29 AM IST). Internal deadline: Dec 10, 18:00 IST.
 

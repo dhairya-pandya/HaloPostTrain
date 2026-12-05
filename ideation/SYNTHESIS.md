@@ -1,7 +1,5 @@
 # Red-team synthesis and revised plan (Dec 5)
 
-> **Superseded on 2026-12-05** by the single-entry [Kavach design](../docs/superpowers/specs/2026-12-05-kavach-design.md). Kept as history only.
-
 Sources:
 - [01 judges and prior art](redteam/01-judges-and-prior-art.md)
 - [02 RL environment feasibility](redteam/02-rl-env-feasibility.md)
