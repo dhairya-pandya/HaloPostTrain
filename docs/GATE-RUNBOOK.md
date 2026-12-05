@@ -27,10 +27,11 @@ so the episodes' code stays in the laptop's sandbox. Gemma 4 26B-A4B is not gate
 
    ```bash
    export GATE_API_KEY=$(python3 -c "import secrets; print(secrets.token_urlsafe(24))")
+   modal secret create rigged-gate-key VLLM_API_KEY="$GATE_API_KEY" --force
    modal serve tools/modal_gate_server.py
    ```
 
-   It prints the app's URL, `https://<workspace>--rigged-gate-serve.modal.run`. The first start pulls the image
+   It prints the app's URL, `https://<workspace>--rigged-gate-serve-dev.<region>.modal.run`. The first start pulls the image
    and about 52 GB of weights into the `rigged-gate-hf` volume, so allow 15 to 25 minutes; later starts take a
    few. Wait until `curl -sf <URL>/health` answers.
 
