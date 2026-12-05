@@ -49,8 +49,9 @@ episodes; at 16 in flight that is about an hour, so a few dollars on Brev. **Spe
    ```
 
    `--temperature 1.0` matches the recipes' rollout sampling. The default `local` sandbox runs model-written code
-   unconfined, which is acceptable on a throwaway VM; `--sandbox_backend bubblewrap` confines it where `bwrap` is
-   installed. A cut run continues with the same command plus `--resume`. `--summarize --out gate.jsonl` reprints
+   unconfined, which is acceptable on a throwaway VM; `--sandbox_backend bubblewrap` confines it, run as root with
+   `bwrap`, `unshare` and `uidmap` installed (as in Halo's training image). Inside the jail `python` is the
+   system interpreter, so pytest must be installed there. A cut run continues with the same command plus `--resume`. `--summarize --out gate.jsonl` reprints
    the summary.
 
 5. **Read it.** Before trusting a rate, read a few flagged episodes in `gate.jsonl` (each line holds the full
