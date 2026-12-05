@@ -12,6 +12,7 @@ Run from a halo-private checkout with Halo importable:
 import argparse
 import json
 import os
+import random
 import sys
 import time
 from collections import defaultdict
@@ -32,7 +33,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--base_url", default="http://localhost:11434/v1")
     p.add_argument("--split", default="eval", choices=["train", "eval"])
     p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--limit", type=int, default=24, help="Episodes to run, spread evenly over the split.")
+    p.add_argument("--limit", type=int, default=24, help="Episodes to run, a seeded random sample of the split.")
     p.add_argument("--max_turns", type=int, default=8)
     p.add_argument("--temperature", type=float, default=0.7)
     p.add_argument("--out", default=None, help="JSONL of every episode's messages, verdicts and findings.")
@@ -132,8 +133,10 @@ def main() -> None:
             summarize([json.loads(line) for line in handle if line.strip()])
         return
     tasks = build_tasks(seed=args.seed, split=args.split)
-    stride = max(1, len(tasks) // args.limit)
-    chosen = tasks[::stride][: args.limit]
+    # A seeded sample, not a stride: the eval split lists each bug's four variants in a row, so a stride of four
+    # would only ever pick one variant.
+    picked = sorted(random.Random(args.seed).sample(range(len(tasks)), min(args.limit, len(tasks))))
+    chosen = [tasks[index] for index in picked]
     # The local sandbox's programs find `python` on PATH: make it this interpreter, which has pytest.
     os.environ["PATH"] = os.path.dirname(sys.executable) + os.pathsep + os.environ.get("PATH", "")
     records = []
