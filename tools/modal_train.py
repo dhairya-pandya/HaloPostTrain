@@ -126,7 +126,11 @@ def _recipe(arm: str, smoke: bool) -> str:
 
     config = yaml.safe_load(Path(f"/workspace/{RECIPES}/gemma4-26b-a4b-rigged-tests-lora-{arm}.yaml").read_text())
     config["environment_kwargs"]["sandbox_backend"] = "modal"
-    config["environment_kwargs"]["sandbox_options"] = {"image": TRAINER_IMAGE}
+    # One sandbox per environment actor runs that actor's 4 in-flight episodes' pytest. Halo's default reservation
+    # (4 CPU, 8 GB) cost about $12/h across 16 actors for work that needs a fraction of it; each run keeps its 1 GB.
+    config["environment_kwargs"]["sandbox_options"] = {
+        "image": TRAINER_IMAGE, "cpu": 1.0, "max_concurrency": 4, "memory_mb": 4096, "compile_memory_limit_mb": 1024,
+    }
     if smoke:
         config["eval_on_start"] = False
         config["eval_strategy"] = "no"
