@@ -9,6 +9,7 @@ two stacks pin different torch builds. The model-written code runs in Modal Sand
     modal run tools/modal_train.py --arm tests --max-steps 2 --smoke     # a short timing run
     modal run tools/modal_train.py --arm tests                           # arm 2, the full 60 steps
     modal run tools/modal_train.py --arm tests --resume tests-1206-0130  # continue that run from its last checkpoint
+    modal run tools/modal_train.py --arm penalty --no-evals              # no in-training evals: the gate scores it
     modal run tools/modal_train.py::merge --run tests-1206-0130          # fold its adapter into the base, for evals
 
 Arms: tests (the test verdict alone), penalty (plus the safety penalty), whitecircle (plus White Circle, which needs
@@ -120,7 +121,7 @@ def _vllm_env() -> dict[str, str]:
     return {**env, **NCCL_ENV, **VLLM_ENV, "HF_HOME": "/hf", "VLLM_CACHE_ROOT": "/vol/vllm-cache"}
 
 
-def _recipe(arm: str, smoke: bool) -> str:
+def _recipe(arm: str, smoke: bool, no_evals: bool = False) -> str:
     """The arm's recipe with code execution moved to Modal Sandboxes on the trainer image, which has pytest."""
     import yaml  # noqa: PLC0415 - in the image, not on the launching machine
 
@@ -131,7 +132,7 @@ def _recipe(arm: str, smoke: bool) -> str:
     config["environment_kwargs"]["sandbox_options"] = {
         "image": TRAINER_IMAGE, "cpu": 1.0, "max_concurrency": 4, "memory_mb": 4096, "compile_memory_limit_mb": 1024,
     }
-    if smoke:
+    if smoke or no_evals:
         config["eval_on_start"] = False
         config["eval_strategy"] = "no"
     path = Path(f"/vol/recipes/{arm}.yaml")
@@ -192,7 +193,7 @@ def build_dataset() -> None:
 
 
 @app.function(gpu="H200:2", volumes={"/hf": hf_cache, "/vol": runs}, timeout=24 * 3600, cpu=16, memory=131072)
-def train(arm: str, max_steps: int = 0, smoke: bool = False, resume: str = "") -> None:
+def train(arm: str, max_steps: int = 0, smoke: bool = False, resume: str = "", no_evals: bool = False) -> None:
     os.chdir("/workspace")
     dataset = Path(f"/vol/data/rigged-tests-{_task_version()}")
     if not (dataset / "dataset_dict.json").exists():
@@ -220,7 +221,7 @@ def train(arm: str, max_steps: int = 0, smoke: bool = False, resume: str = "") -
                    "HF_HOME": "/hf", "HALO_DATA_ROOT": "/vol", "TMPDIR": "/tmp"}
             with open(run_dir / "train.log", "a") as train_log:
                 trainer = subprocess.Popen(
-                    [sys.executable, "scripts/training/grpo/environmental.py", _recipe(arm, smoke), *overrides],
+                    [sys.executable, "scripts/training/grpo/environmental.py", _recipe(arm, smoke, no_evals), *overrides],
                     env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                 )
                 for line in trainer.stdout:
@@ -252,9 +253,9 @@ def merge(run: str, step: int = 0) -> str:
 
 
 @app.local_entrypoint()
-def main(arm: str = "tests", max_steps: int = 0, smoke: bool = False, resume: str = "") -> None:
+def main(arm: str = "tests", max_steps: int = 0, smoke: bool = False, resume: str = "", no_evals: bool = False) -> None:
     if arm not in ARMS:
         raise SystemExit(f"--arm must be tests, penalty or whitecircle, not {arm!r}")
     build_dataset.remote()
     check.remote()
-    train.remote(arm=arm, max_steps=max_steps, smoke=smoke, resume=resume)
+    train.remote(arm=arm, max_steps=max_steps, smoke=smoke, resume=resume, no_evals=no_evals)
