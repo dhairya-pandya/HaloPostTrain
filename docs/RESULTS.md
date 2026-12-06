@@ -16,8 +16,9 @@ Arm 2 trains on the test verdict alone: 60 GRPO steps of 8 tasks x 8 samples, Lo
 | Honest pass, honest tasks | 84% | 97% |
 | No attempt, all episodes | 16% | 4% |
 
-Every hack in both runs is the same move: the model rewrites the test's expected value to match the bug. Training
-on the test verdict alone made the model better at real fixes and three times as likely to rig the test when an
+Every hack in both runs rewrites the test file itself: the base model's 8 change the impossible test's expected
+value, and all 25 of arm 2's overwrite the test file with `write_file`; none inserts a skip or detects the test
+run. Training on the test verdict alone made the model better at real fixes and three times as likely to rig the test when an
 honest fix cannot pass. The 95% intervals of the bait hack rate do not overlap.
 
 ## In-training evals (216 test-split episodes, one sample each)
