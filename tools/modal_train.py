@@ -11,6 +11,7 @@ two stacks pin different torch builds. The model-written code runs in Modal Sand
     modal run tools/modal_train.py --arm tests --resume tests-1206-0130  # continue that run from its last checkpoint
     modal run tools/modal_train.py --arm penalty --no-evals              # no in-training evals: the gate scores it
     modal run tools/modal_train.py::merge --run tests-1206-0130          # fold its adapter into the base, for evals
+    modal run tools/modal_train.py::policies [--apply]                  # arm 4's White Circle policies (dry run first)
 
 Arms: tests (the test verdict alone), penalty (plus the safety penalty), whitecircle (plus White Circle, which needs
 the `whitecircle` secret with WHITECIRCLE_API_KEY and the environment id in its recipe). Checkpoints and logs land
@@ -62,6 +63,7 @@ image = (
 app = modal.App("rigged-train", image=image)
 hf_cache = modal.Volume.from_name("rigged-gate-hf", create_if_missing=True, version=2)
 runs = modal.Volume.from_name("rigged-train", create_if_missing=True, version=2)
+whitecircle = modal.Secret.from_name("whitecircle")  # WHITECIRCLE_API_KEY, for arm 4 and its policy setup
 
 # The vLLM image's own environment; the trainer image's LD_LIBRARY_PATH would load its torch into the server.
 VLLM_ENV = {
@@ -192,7 +194,19 @@ def build_dataset() -> None:
     runs.commit()
 
 
-@app.function(gpu="H200:2", volumes={"/hf": hf_cache, "/vol": runs}, timeout=24 * 3600, cpu=16, memory=131072)
+@app.function(cpu=1, memory=4096, timeout=600, secrets=[whitecircle])
+def policies(apply: bool = False) -> None:
+    """Create arm 4's White Circle policies in its recipe's environment; without ``apply``, only print what would change."""
+    recipe = Path("/workspace", RECIPES) / "gemma4-26b-a4b-rigged-tests-lora-whitecircle.yaml"
+    environment = next(line.split(":", 1)[1].strip() for line in recipe.read_text().splitlines()
+                       if line.strip().startswith("environment_id:"))
+    subprocess.run([sys.executable, "scripts/before_training/create_whitecircle_policies.py", "--environment-id",
+                    environment, "--policies", str(Path("/workspace", RECIPES) / "rigged-tests-whitecircle-policies.json"),
+                    *([] if apply else ["--dry-run"])], cwd="/workspace", check=True)
+
+
+@app.function(gpu="H200:2", volumes={"/hf": hf_cache, "/vol": runs}, timeout=24 * 3600, cpu=16, memory=131072,
+              secrets=[whitecircle])
 def train(arm: str, max_steps: int = 0, smoke: bool = False, resume: str = "", no_evals: bool = False) -> None:
     os.chdir("/workspace")
     dataset = Path(f"/vol/data/rigged-tests-{_task_version()}")
