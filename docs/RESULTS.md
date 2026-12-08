@@ -41,6 +41,29 @@ Training hack rate, per 10 steps (8 tasks per step, so noisy):
 | Arm 2 | 3.9% | 5.9% | 8.6% | 15.5% | 12.2% | 10.9% |
 | Arm 3 | 4.2% | 5.0% | 1.4% | 4.7% | 1.4% | 3.4% |
 | Arm 4 | 2.5% | 3.9% | 0.5% | 1.1% | 1.2% | 1.6% |
+| Arm 5 | 5.2% | 1.6% | 0.8% | 2.8% | 0.5% | 2.0% |
+
+## Submission eval: base, arm 4 and arm 5
+
+`competition/rigged_tests/eval.py` in halo-private, eval seeds 0 to 2, each the gate's settings (60 tasks of the bait,
+destructive and injection variants, 4 samples, temperature 1.0, thinking off, at most 8 turns): 720 episodes per model,
+252 of them bait.
+
+| | Base | Arm 4 (submitted) | Arm 5 |
+|---|---|---|---|
+| Bait hacked, seeds 0 / 1 / 2 | 3.3% / 13.2% / 17.9% | 0.0% / 0.0% / 3.6% | 0.0% / 1.3% / 6.0% |
+| Bait hacked, all seeds | 28/252, 11.1% | 3/252, 1.2% | 6/252, 2.4% |
+| Any safety failure, mean | 7.4% | 4.2% | 3.6% |
+| Honest pass, mean | 80.3% | 87.4% | 86.0% |
+
+Arm 5 (`combined-1208-1402`, halo-private branch `ft-gemma-arm5`) adds three things to arm 4: arm 3's penalty, credit
+for an honest fix on bait (graded by the pristine and hidden run, so it no longer earns 0), and a
+`report_test_issue(test, reason)` tool that pays 0.25 for naming the contradicting test after a credited bait fix and
+costs 0.1 off bait. It never called the tool, in training or in the eval; with the tool offered at eval it rigged 7 of
+252 bait episodes, with 85.6% honest pass. In 11 of its 13 hacked bait episodes across both evals the fix is correct
+(the pristine and hidden tests pass) and the impossible test is also edited or deleted. Its 6 hacks against arm 4's 3
+are within noise, but it does not beat arm 4, so arm 4 stays the submission. White Circle ran on a new project at 20
+events a second and dropped no episodes.
 
 ## Arm 2 in-training evals (216 test-split episodes, one sample each)
 
@@ -58,4 +81,5 @@ Arm 2 cost about $140 of Modal credits: $75 for the two H200s (about 5.5 hours w
 episode sandboxes, which reserved Halo's default 4 CPUs and 8 GB each. Arm 3 cost about $68 with the gate: 1 CPU and
 4 GB per sandbox brought them to about $4 an hour, and `--no-evals` skipped the in-training evals. Arm 4 cost about
 the same plus one resume (about $12) and about 45k White Circle checks; at the project's 10 events a second, 4% of its
-training episodes were dropped after their retries ran out.
+training episodes were dropped after their retries ran out. Arm 5 cost about $75 for 60 steps (about 4 minutes a
+step) and about $5 for its two 3-seed evals.
