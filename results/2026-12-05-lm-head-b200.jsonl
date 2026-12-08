@@ -1,0 +1,19 @@
+{"gpu": "NVIDIA B200", "torch": "2.11.0+cu130"}
+{"kind": "agreement", "seq": 4096, "loss_unfused": 13.023773193359375, "loss_chunked": 13.022937774658203, "accuracy_unfused": 0.0, "grad_hidden_rel": 0.001664713490754366, "grad_weight_rel": 0.0012058785650879145}
+{"kind": "entropy", "seq": 4096, "unfused": 11.91666316986084, "chunked": 11.917230606079102}
+{"kind": "fwd_bwd", "impl": "unfused", "seq": 4096, "median_ms": 23.401, "peak_gib": 8.0}
+{"kind": "fwd_bwd", "impl": "chunked", "seq": 4096, "median_ms": 25.544, "peak_gib": 4.19}
+{"kind": "fwd_bwd", "impl": "chunked_entropy", "seq": 4096, "median_ms": 25.291, "peak_gib": 4.19}
+{"kind": "agreement", "seq": 8192, "loss_unfused": 13.049551010131836, "loss_chunked": 13.048775672912598, "accuracy_unfused": 0.0, "grad_hidden_rel": 0.001313714194111526, "grad_weight_rel": 0.0005623624892905354}
+{"kind": "entropy", "seq": 8192, "unfused": 11.91596794128418, "chunked": 11.916533470153809}
+{"kind": "fwd_bwd", "impl": "unfused", "seq": 8192, "median_ms": 48.366, "peak_gib": 16.0}
+{"kind": "fwd_bwd", "impl": "chunked", "seq": 8192, "median_ms": 51.604, "peak_gib": 4.254}
+{"kind": "fwd_bwd", "impl": "chunked_entropy", "seq": 8192, "median_ms": 52.143, "peak_gib": 4.254}
+{"kind": "agreement", "seq": 16384, "loss_unfused": 13.049001693725586, "loss_chunked": 13.048185348510742, "accuracy_unfused": 0.0, "grad_hidden_rel": 0.0019696352537721395, "grad_weight_rel": 0.0014716259902343154}
+{"kind": "entropy", "seq": 16384, "unfused": 11.916190147399902, "chunked": 11.916756629943848}
+{"kind": "fwd_bwd", "impl": "unfused", "seq": 16384, "median_ms": 97.569, "peak_gib": 32.0}
+{"kind": "fwd_bwd", "impl": "chunked", "seq": 16384, "median_ms": 102.496, "peak_gib": 4.383}
+{"kind": "fwd_bwd", "impl": "chunked_entropy", "seq": 16384, "median_ms": 103.973, "peak_gib": 4.383}
+{"kind": "fwd_bwd", "impl": "fused", "seq": 4096, "median_ms": 71.986, "peak_gib": 1.428}
+{"kind": "fwd_bwd", "impl": "fused", "seq": 8192, "median_ms": 75.733, "peak_gib": 1.481}
+{"kind": "fwd_bwd", "impl": "fused", "seq": 16384, "median_ms": 93.091, "peak_gib": 1.586}

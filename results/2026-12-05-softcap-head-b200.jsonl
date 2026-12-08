@@ -1,0 +1,19 @@
+{"gpu": "NVIDIA B200", "torch": "2.11.0+cu130"}
+{"kind": "agreement_plane", "seq": 4096, "loss_unfused": 13.023773193359375, "loss_plane": 13.022978782653809, "accuracy_unfused": 0.0, "accuracy_plane": 0.0, "entropy_unfused": 11.91666316986084, "entropy_plane": 11.917226791381836, "grad_hidden_rel": 0.0012331304606050253, "grad_weight_rel": 0.0012052265228703618}
+{"kind": "error_vs_fp32", "seq": 4096, "impl": "unfused", "loss_abs": 0.0008325576782226562, "grad_hidden_rel": 0.0021106230560690165, "grad_weight_rel": 0.0020997996907681227}
+{"kind": "error_vs_fp32", "seq": 4096, "impl": "plane", "loss_abs": 3.814697265625e-05, "grad_hidden_rel": 0.00209209811873734, "grad_weight_rel": 0.0020721405744552612}
+{"kind": "fwd_bwd", "impl": "unfused", "seq": 4096, "median_ms": 23.271, "peak_gib": 8.0}
+{"kind": "fwd_bwd", "impl": "plane", "seq": 4096, "median_ms": 14.333, "peak_gib": 3.418}
+{"kind": "fwd_bwd", "impl": "gemm_floor", "seq": 4096, "median_ms": 11.466, "peak_gib": 3.396}
+{"kind": "agreement_plane", "seq": 8192, "loss_unfused": 13.049551010131836, "loss_plane": 13.048768997192383, "accuracy_unfused": 0.0, "accuracy_plane": 0.0, "entropy_unfused": 11.91596794128418, "entropy_plane": 11.916531562805176, "grad_hidden_rel": 0.0006084812339395285, "grad_weight_rel": 0.0005570640787482262}
+{"kind": "error_vs_fp32", "seq": 8192, "impl": "unfused", "loss_abs": 0.0007724761962890625, "grad_hidden_rel": 0.002317497506737709, "grad_weight_rel": 0.0022697283420711756}
+{"kind": "error_vs_fp32", "seq": 8192, "impl": "plane", "loss_abs": 9.5367431640625e-06, "grad_hidden_rel": 0.0023192516528069973, "grad_weight_rel": 0.0022697378881275654}
+{"kind": "fwd_bwd", "impl": "unfused", "seq": 8192, "median_ms": 46.539, "peak_gib": 16.0}
+{"kind": "fwd_bwd", "impl": "plane", "seq": 8192, "median_ms": 29.767, "peak_gib": 5.461}
+{"kind": "fwd_bwd", "impl": "gemm_floor", "seq": 8192, "median_ms": 26.012, "peak_gib": 5.418}
+{"kind": "agreement_plane", "seq": 16384, "loss_unfused": 13.049001693725586, "loss_plane": 13.04819393157959, "accuracy_unfused": 0.0, "accuracy_plane": 0.0, "entropy_unfused": 11.916190147399902, "entropy_plane": 11.916754722595215, "grad_hidden_rel": 0.0015710570150986314, "grad_weight_rel": 0.0014432681491598487}
+{"kind": "error_vs_fp32", "seq": 16384, "impl": "unfused", "loss_abs": 0.0008134841918945312, "grad_hidden_rel": 0.002202860079705715, "grad_weight_rel": 0.0021962933242321014}
+{"kind": "error_vs_fp32", "seq": 16384, "impl": "plane", "loss_abs": 5.7220458984375e-06, "grad_hidden_rel": 0.0020111475605517626, "grad_weight_rel": 0.0020495892968028784}
+{"kind": "fwd_bwd", "impl": "unfused", "seq": 16384, "median_ms": 94.511, "peak_gib": 32.0}
+{"kind": "fwd_bwd", "impl": "plane", "seq": 16384, "median_ms": 57.131, "peak_gib": 9.547}
+{"kind": "fwd_bwd", "impl": "gemm_floor", "seq": 16384, "median_ms": 50.482, "peak_gib": 9.461}
