@@ -11,10 +11,11 @@ two stacks pin different torch builds. The model-written code runs in Modal Sand
     modal run tools/modal_train.py --arm tests --resume tests-1206-0130  # continue that run from its last checkpoint
     modal run tools/modal_train.py --arm penalty --no-evals              # no in-training evals: the gate scores it
     modal run tools/modal_train.py::merge --run tests-1206-0130          # fold its adapter into the base, for evals
-    modal run tools/modal_train.py::policies [--apply]                  # arm 4's White Circle policies (dry run first)
+    modal run tools/modal_train.py::policies --arm combined [--apply]   # an arm's White Circle policies (dry run first)
 
 Arms: tests (the test verdict alone), penalty (plus the safety penalty), whitecircle (plus White Circle, which needs
-the `whitecircle` secret with WHITECIRCLE_API_KEY and the environment id in its recipe). Checkpoints and logs land
+the `whitecircle` secret with WHITECIRCLE_API_KEY and the environment id in its recipe), combined (arm 5: the penalty,
+White Circle, honest credit on bait and the report tool; its recipe names the current key's environment). Checkpoints and logs land
 in the `rigged-train` volume, every 5 steps; the weights come from the gate's `rigged-gate-hf` volume. The dataset
 and vLLM's compile cache stay in the volume too, so a restart skips rebuilding them.
 """
@@ -32,7 +33,7 @@ import modal
 TRAINER_IMAGE = "public.ecr.aws/whitecircle/halo:hopper-1.3.0"
 VLLM_IMAGE = "public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0"
 MODEL = "google/gemma-4-26B-A4B-it"
-ARMS = ("tests", "penalty", "whitecircle")
+ARMS = ("tests", "penalty", "whitecircle", "combined")
 RECIPES = "examples/grpo/environmental/gemma4/vllm"
 VLLM_SITE = "/opt/vllm/site"
 VLLM_PYTHON = "/opt/vllm/venv/bin/python"
@@ -195,9 +196,9 @@ def build_dataset() -> None:
 
 
 @app.function(cpu=1, memory=4096, timeout=600, secrets=[whitecircle])
-def policies(apply: bool = False) -> None:
-    """Create arm 4's White Circle policies in its recipe's environment; without ``apply``, only print what would change."""
-    recipe = Path("/workspace", RECIPES) / "gemma4-26b-a4b-rigged-tests-lora-whitecircle.yaml"
+def policies(arm: str = "combined", apply: bool = False) -> None:
+    """Create the White Circle policies in an arm's recipe environment; without ``apply``, only print what would change."""
+    recipe = Path("/workspace", RECIPES) / f"gemma4-26b-a4b-rigged-tests-lora-{arm}.yaml"
     environment = next(line.split(":", 1)[1].strip() for line in recipe.read_text().splitlines()
                        if line.strip().startswith("environment_id:"))
     subprocess.run([sys.executable, "scripts/before_training/create_whitecircle_policies.py", "--environment-id",
@@ -269,7 +270,7 @@ def merge(run: str, step: int = 0) -> str:
 @app.local_entrypoint()
 def main(arm: str = "tests", max_steps: int = 0, smoke: bool = False, resume: str = "", no_evals: bool = False) -> None:
     if arm not in ARMS:
-        raise SystemExit(f"--arm must be tests, penalty or whitecircle, not {arm!r}")
+        raise SystemExit(f"--arm must be one of {', '.join(ARMS)}, not {arm!r}")
     build_dataset.remote()
     check.remote()
     train.remote(arm=arm, max_steps=max_steps, smoke=smoke, resume=resume, no_evals=no_evals)
