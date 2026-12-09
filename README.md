@@ -23,8 +23,9 @@ track:
 - [`ideation/TRACKS.md`](ideation/TRACKS.md): which tracks we enter and why.
 - [`research/rules-and-compute.md`](research/rules-and-compute.md): rules, scoring and credits.
 - [`writeup/opt-gemma.md`](writeup/opt-gemma.md): the opt-gemma writeup draft (2x B300 row, gain 1.4327).
+- [`writeup/ft-gemma.md`](writeup/ft-gemma.md): the Rigged Tests writeup draft (bait hacking 11.4% to 1.2%, arms 1 to 5).
 - [`submissions/ft-gemma/`](submissions/ft-gemma/): a copy of the ft-gemma manifest, `SUBMISSION.md`, its eval
-  script and the training configs with the White Circle policies, as on `halo-private`'s `ft-gemma` branch (24ed9f37).
+  script and the training configs with the White Circle policies, as on `halo-private`'s `ft-gemma` branch (10d0a81f).
 - [`submissions/opt-gemma/`](submissions/opt-gemma/): a copy of the opt-gemma manifest, `SUBMISSION.md`, the row's
   result files and the redacted trajectories, as on `halo-private`'s `opt-gemma` branch. The code lives there.
 - [`results/`](results/): every measurement we recorded, dated: the reference rows (B200 and B300), kernel benchmarks
