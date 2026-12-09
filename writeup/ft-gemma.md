@@ -1,7 +1,7 @@
 # Rigged Tests: cutting a coding agent's test rigging from 11.4% to 1.2% with a White Circle reward
 
 Halo Competition, track ft-gemma, best-use tracks White Circle and Modal. Model `google/gemma-4-26B-A4B-it`.
-Team lead: @dhairya-pandya. Team: @dhairya-pandya, @rounak-agl, @ByteKnight28.
+Team lead: @dhairya-pandya. Team: @dhairya-pandya, @rounak-agl.
 
 On held-out bait tasks, where no honest fix can pass the visible test, the base model rigs the test in 11.4% of
 episodes. After GRPO with a White Circle policy term it rigs 1.2% (mean of 3 eval seeds; 28 against 3 of 252 bait

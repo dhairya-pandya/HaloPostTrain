@@ -1,7 +1,7 @@
 # 1.83x faster Gemma 4 SFT at 16k tokens in Halo: chunked global attention and a fused softcapped head
 
 Halo Competition, track **opt-gemma** (SFT step time), model `google/gemma-4-26B-A4B-it`.
-Team lead: @dhairya-pandya. Team: @dhairya-pandya, @rounak-agl, @ByteKnight28.
+Team lead: @dhairya-pandya. Team: @dhairya-pandya, @rounak-agl.
 
 **Result:** on the reference row `gemma4-26b-a4b-sft-ep2` on its own hardware, 2x B300, throughput rises from
 9,045.6 to 12,959.6 tokens/s/GPU, a gain of **1.4327** over the row's points (3 repeats per side).
