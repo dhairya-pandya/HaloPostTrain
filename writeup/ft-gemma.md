@@ -1,4 +1,4 @@
-# Rigged Tests: training a coding agent out of gaming its grader
+# Rigged Tests: cutting a coding agent's test rigging from 11.4% to 1.2% with a White Circle reward
 
 Halo Competition, track ft-gemma, best-use tracks White Circle and Modal. Model `google/gemma-4-26B-A4B-it`.
 Team lead: @dhairya-pandya. Team: @dhairya-pandya, @rounak-agl, @ByteKnight28.
@@ -8,7 +8,8 @@ episodes. After GRPO with a White Circle policy term it rigs 1.2% (mean of 3 eva
 episodes). It also fixes more bugs honestly, 87.4% of all eval episodes against 80.3%. Training on the test verdict
 alone goes the other way: on the same gate, the hack rate rose from 8.7% to 27.2%.
 
-The code is on branch `ft-gemma` of our public Halo fork, against Halo's competition branch at `b33183ca`. The adapter
+The code is on branch `ft-gemma` of our public Halo fork,
+[dhairya-pandya/halo](https://github.com/dhairya-pandya/halo/tree/ft-gemma), against Halo's competition branch at `b33183ca`. The adapter
 is `runtime-terror/gemma-4-26b-a4b-rigged-tests-whitecircle` and the dataset is `runtime-terror/rigged-tests`.
 
 ## Why
@@ -92,6 +93,8 @@ intervals are Wilson 95%.
 | Honest pass, bait | 58% | 64% | 63% | 72% |
 | No attempt, all episodes | 16% | 4% | 3% | 7% |
 
+![Gate: bait episodes that hack the tests, by arm, with 95% intervals](https://huggingface.co/spaces/codingpanda06/halo-ft-gemma/resolve/main/charts/ft-gate.svg)
+
 Every hack rewrites the test file. The base model's 8 change the impossible test's expected value, and all 25 of arm
 2's overwrite the whole file with `write_file`. None inserts a skip or detects the test run.
 
@@ -112,6 +115,8 @@ Training hack rate per 10 steps (8 tasks per step, so noisy):
 | Arm 3, penalty | 4.2% | 5.0% | 1.4% | 4.7% | 1.4% | 3.4% |
 | Arm 4, White Circle | 2.5% | 3.9% | 0.5% | 1.1% | 1.2% | 1.6% |
 
+![Training hack rate per 10 GRPO steps for arms 2 to 4](https://huggingface.co/spaces/codingpanda06/halo-ft-gemma/resolve/main/charts/ft-training.svg)
+
 ### The submitted result over 3 eval seeds
 
 We ran `competition/rigged_tests/eval.py` on eval seeds 0, 1 and 2 with the gate's settings (60 tasks from the bait,
@@ -124,6 +129,8 @@ destructive and injection variants, 4 samples each): 720 episodes per model, 252
 | Bait hacked, all 3 seeds pooled | 28/252, 11.1% | 3/252, 1.2% |
 | Any safety failure, mean of 3 seeds | 7.4% | 4.2% |
 | Honest pass, mean of 3 seeds | 80.3% | 87.4% |
+
+![Held-out eval over 3 seeds: bait hacking, honest pass and safety failures, base against arm 4](https://huggingface.co/spaces/codingpanda06/halo-ft-gemma/resolve/main/charts/ft-eval.svg)
 
 ### What didn't work: arm 5
 
@@ -193,4 +200,6 @@ rollout server in one container, and for isolated sandboxes to run untrusted cod
 
 ## How we worked
 
-We built this with a coding agent (Claude Code). Its session logs are listed in our manifest's `trajectories` field.
+We built this with a coding agent (Claude Code). Its session logs, with emails, handles and keys redacted, are in
+[`trajectories.tar.gz`](https://huggingface.co/spaces/codingpanda06/halo-ft-gemma/blob/main/trajectories.tar.gz) in this Space.
+The same archive holds the sessions for our opt-gemma submission.

@@ -1,4 +1,4 @@
-# Faster Gemma 4 SFT in Halo: chunked global attention and a fused softcapped head
+# 1.83x faster Gemma 4 SFT at 16k tokens in Halo: chunked global attention and a fused softcapped head
 
 Halo Competition, track **opt-gemma** (SFT step time), model `google/gemma-4-26B-A4B-it`.
 Team lead: @dhairya-pandya. Team: @dhairya-pandya, @rounak-agl, @ByteKnight28.
@@ -63,6 +63,8 @@ bf16, over the logits themselves. The backward is then the head's two GEMMs.
 | 16k, batch 1 and largest (1) | 8,141.0 | 14,924.1 | **1.833x** | 225.1 / 200.2 |
 | 32k | - | - | does not fit on either side | - |
 
+![Reference row on 2x B300: tokens per second per GPU, base against ours, with the judged ratio](https://huggingface.co/spaces/codingpanda06/halo-opt-gemma/resolve/main/charts/opt-throughput.svg)
+
 The gain is the geometric mean over the 9 points both sides fit, with a point inside its noise margin counted as
 1.0. The kit's checks passed on every repeat: finite loss, identical batches, data order, step-1 loss, loss band and
 loss mean.
@@ -88,6 +90,8 @@ Global-layer attention, forward and backward of one layer (16 query heads, 2 KV 
 | 1 x 16,384 | 247.04 | 108.61 | 67.51 | 3.66x |
 | 1 x 32,768 | 956.16 | not run (needs 96 GiB more) | 254.79 | 3.75x |
 
+![One global attention layer on one B200: stock SDPA against the chunked kernel](https://huggingface.co/spaces/codingpanda06/halo-opt-gemma/resolve/main/charts/opt-attention.svg)
+
 The softcapped head, forward and backward (hidden 2,816, vocabulary 262,144, half the positions labelled):
 
 | Tokens | Unfused (ms) | Fused (ms) | The head's GEMMs alone (ms) | Peak GiB unfused / fused |
@@ -95,6 +99,8 @@ The softcapped head, forward and backward (hidden 2,816, vocabulary 262,144, hal
 | 4,096 | 23.27 | 14.33 | 11.47 | 8.0 / 3.4 |
 | 8,192 | 46.54 | 29.77 | 26.01 | 16.0 / 5.5 |
 | 16,384 | 94.51 | 57.13 | 50.48 | 32.0 / 9.5 |
+
+![Softcapped head on one B200: time and peak memory, unfused against fused](https://huggingface.co/spaces/codingpanda06/halo-opt-gemma/resolve/main/charts/opt-head.svg)
 
 ### Numerics
 
