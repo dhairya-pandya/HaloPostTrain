@@ -10,7 +10,8 @@ Team lead: @dhairya-pandya. Team: @dhairya-pandya, @rounak-agl, @ByteKnight28.
   Counted as 1.0, the gain is 1.1827.
 - Peak memory is lower at every point, and every check of the reference kit passed on every repeat.
 
-Code: branch `opt-gemma` of our public Halo fork, against Halo's competition branch at `b33183ca`.
+Code: branch `opt-gemma` of our public Halo fork, [dhairya-pandya/halo](https://github.com/dhairya-pandya/halo/tree/opt-gemma),
+against Halo's competition branch at `b33183ca`.
 
 ## What we changed and why
 
@@ -154,4 +155,6 @@ and dataset.
 
 ## How we worked
 
-We built this with a coding agent (Claude Code). Its session logs are listed in our manifest's `trajectories` field.
+We built this with a coding agent (Claude Code). Its session logs, with emails, handles and keys redacted, are in
+[`trajectories.tar.gz`](https://huggingface.co/spaces/codingpanda06/halo-opt-gemma/blob/main/trajectories.tar.gz) in this Space, and in
+`competition/trajectories.tar.gz` on the `opt-gemma` branch.
